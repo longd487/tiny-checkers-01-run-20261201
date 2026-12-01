@@ -55,7 +55,7 @@ def U(m,u):
  for x,q in zip(ca,qs):b[x]=q
  sc=oc;hh=oh;sd=-sd
 def O(ms,tm=None):ms.sort(key=lambda m:(0 if m==tm else 1,-len(m[1])))
-n=0;cap=150000;cut=0;TT={};HS=set()
+n=0;cap=25000;cut=0;TT={}
 def Q(a,be,ply):
  global n,cut
  n+=1
@@ -76,7 +76,6 @@ def AB(a,be,d,ply):
  global n,cut
  n+=1
  if n>=cap:cut=1;return 0
- if ply>0 and hh in HS:return 0
  e=TT.get(hh);tm=None
  if e:
   dd,v,fl,mv=e
@@ -99,10 +98,11 @@ def AB(a,be,d,ply):
     if v>=be:fl=2;break
  if bm:TT[hh]=(d,best,fl,bm)
  return best
-def BM():
+def BM(ms):
  global n,cut,TT
- n=0;TT={};ms=G()
+ n=0;TT={}
  if not ms:return None
+ if len(ms)==1:return ms[0]
  O(ms);best=ms[0]
  for d in range(1,64):
   cut=0;AB(-M,M,d,0)
@@ -111,17 +111,16 @@ def BM():
   if e and e[3]:best=e[3]
   if n>=cap:break
  return best
-def P(i):
- r,c=divmod(i,8);return r*4+(c-1)//2+1 if r%2==0 else r*4+c//2+1
-def N(n):
- n-=1;r=n//4;k=n%4;return r*8+(2*k+1 if r%2==0 else 2*k)
-def F(f):
+def S(s):
+ pa=tuple((ord(s[i])-97)+(int(s[i+1])-1)*8 for i in range(0,len(s),2))
+ ca=tuple((pa[i]+pa[i+1])//2 for i in range(len(pa)-1) if abs(pa[i+1]//8-pa[i]//8)==2)
+ return(pa,ca)
+def F(s):
  global sd
- f=f.strip().strip('"');pa=f.split(':');sd=1 if pa[0].upper()=='W' else -1;bb=[0]*64
- for g in pa[1:]:
-  col=1 if g[0].upper()=='W' else -1;r=g[1:];ak=r[0]=='K';r=r[ak:]
-  for t in r.split(','):
-   k=ak or t[0]=='K';v=int(t.lstrip('K'));x=N(v);bb[x]=(2 if k else 1)*col
+ t=s.split();sd=1 if t[1]=='w' else -1;bb=[0]*64
+ for j,ch in enumerate(t[0]):
+  if ch!='.':
+   r,k=divmod(j,4);bb[r*8+2*k+r%2]=-1 if ch=='b' else -2 if ch=='B' else 1 if ch=='w' else 2
  return bb
 def T(bb):
  global b,sc,hh
@@ -129,28 +128,21 @@ def T(bb):
  for i,p in enumerate(b):
   if p:hh^=Z[pi(p)][i]
  if sd<0:hh^=ZS
-def A(v):
- pa=tuple(N(int(x))for x in v.replace('x','-').split('-'))
- ca=tuple((pa[i]+pa[i+1])//2 for i in range(len(pa)-1) if abs(pa[i+1]//8-pa[i]//8)==2)
- K((pa,ca))
 def V(m):
- pa,ca=m;return('x' if ca else '-').join(str(P(i)) for i in pa)
+ pa,ca=m;return ''.join(chr(97+i%8)+str(i//8+1)for i in pa)
 def W(pa,bo):
  q=u.Request(ENV+pa,data=json.dumps(bo).encode(),headers={'content-type':'application/json'})
  try:
   with u.urlopen(q) as r:return json.load(r)
  except u.HTTPError as e:raise SystemExit(e.code)
 ENV=os.getenv('MAKEFUN_ENV_URL');assert ENV
-cap=int(os.getenv('NODE_CAP',150000))
+cap=int(os.getenv('NODE_CAP',25000))
 while True:
  g=W('/game',{})
  if g['status']=='done':break
- T(F(g['start_fen']));HS=set();HS.add(hh)
- for mv in g['moves']:A(mv);HS.add(hh)
  while g['status']=='your_move':
-  mv=BM()
+  T(F(g['position']))
+  mv=BM([S(x) for x in g['legal_moves']])
   if mv is None:g=W('/resign',{'game':g['game']});break
   g=W('/move',{'game':g['game'],'move':V(mv)})
-  K(mv);HS.add(hh)
-  if g['status']=='your_move':A(g['last_move']);HS.add(hh)
 print(g)
